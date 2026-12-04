@@ -15,7 +15,7 @@ class FocalLoss(nn.Module):
         if alpha is None:
             self.register_buffer('alpha', torch.ones(class_num))
         elif isinstance(alpha, (list, torch.Tensor)):
-            alpha_t = torch.tensor(alpha, dtype=torch.float32) \
+            alpha_t = torch.tensor(alpha, dtype=torch.float32)\
                 if not isinstance(alpha, torch.Tensor) else alpha.float()
             self.register_buffer('alpha', alpha_t / alpha_t.mean())
         else:
@@ -27,7 +27,7 @@ class FocalLoss(nn.Module):
         valid_targets = targets[valid_mask]
         if valid_targets.numel() == 0:
             return valid_inputs.sum()
-        # Eq. (19), using log-softmax to preserve gradients for hard examples.
+        
         log_p = F.log_softmax(valid_inputs.float(), dim=1).gather(
             1, valid_targets.unsqueeze(1)
         ).squeeze(1)

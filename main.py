@@ -98,48 +98,30 @@ def main():
     parser.add_argument('--device', type=str, default='0', choices=['0', '1'],
                         help='GPU 设备编号（0 或 1）')
     parser.add_argument('--dataset', type=str, default='whu_honghu',
-                        choices=list(SUPPORTED_DATASETS),
+                        choices=['whu_honghu', 'whu_hanchuan', 'ip'],
                         help='数据集名称')
     parser.add_argument('--dataset_dir', type=str, default='./datasets',
                         help='数据集根目录')
-    parser.add_argument('--model', type=str, default='fg_mamba', choices=['fg_mamba'],
-                        help='完整 FG-Mamba 模型')
-    parser.add_argument('--patch_size', type=int, default=25,
-                        help='输入切片大小（奇数）')
-    parser.add_argument('--embed_dim', type=int, default=128,
-                        help='特征嵌入维度')
-    parser.add_argument('--depth', type=int, default=6,
-                        help='FG_Mamba_Block 堆叠层数')
-    parser.add_argument('--samples_per_class', type=int, default=None,
-                        help='每类训练样本数（默认：PU=30，其余=50）')
-    parser.add_argument('--epochs', type=int, default=300,
-                        help='训练轮数（文章设为 300）')
-    parser.add_argument('--batch_size', type=int, default=64)
-    parser.add_argument('--num_workers', type=int, default=4,
-                        help='DataLoader worker count; server recommendation: 4 or 8')
-    parser.add_argument('--amp', action=argparse.BooleanOptionalAction, default=False,
-                        help='Enable CUDA FP16 automatic mixed precision')
-    parser.add_argument('--tf32', action=argparse.BooleanOptionalAction, default=False,
-                        help='Enable TF32 on supported NVIDIA GPUs')
-    parser.add_argument('--lr', type=float, default=5e-4,
-                        help='初始学习率')
-    parser.add_argument('--weight_decay', type=float, default=1e-4)
-    parser.add_argument('--eval_interval', type=int, default=5,
-                        help='每隔多少个 epoch 打印一次训练损失')
-    parser.add_argument('--grad_clip', type=float, default=0.0)
-    parser.add_argument('--lambda_ortho', type=float, default=0.001,
-                        help='正交约束损失系数（设 0 等价于 w/o ortho reg）')
-    parser.add_argument('--save_dir', type=str, default=None,
-                        help='权重和日志保存目录')
-    parser.add_argument('--save_splits', action='store_true', default=False,
-                        help='Save DSFormer train/test split masks as .npz files. Default: false.')
-    parser.add_argument('--num_runs', type=int, default=10,
-                        help='独立重复实验次数')
-    parser.add_argument('--draw_map', action='store_true', default=True,
-                        help='实验结束后生成全图分类图（默认开启）')
-    parser.add_argument('--no_draw_map', dest='draw_map', action='store_false',
-                        help='关闭全图分类图生成')
     args = parser.parse_args()
+    args.draw_map = True
+    args.num_runs = 10
+    args.save_splits = False
+    args.save_dir = None
+    args.lambda_ortho = 0.001
+    args.grad_clip = 0.0
+    args.eval_interval = 5
+    args.weight_decay = 0.0001
+    args.lr = 0.0005
+    args.tf32 = False
+    args.amp = False
+    args.num_workers = 4
+    args.batch_size = 64
+    args.epochs = 300
+    args.samples_per_class = None
+    args.depth = 8
+    args.embed_dim = 32
+    args.patch_size = 25
+    args.model = 'fg_mamba'
     requested_dataset = args.dataset
     args.dataset = canonical_dataset_name(args.dataset)
     if args.samples_per_class is None:
@@ -183,7 +165,7 @@ def main():
         print_run_header(run, args.num_runs, seed,
                          args.dataset, args.samples_per_class)
         train_gt, test_gt = sample_train_test_dsformer(
-            gt, args.samples_per_class, seed=seed
+            gt, args.samples_per_class, seed=seed, dataset=args.dataset
         )
         split_path = None
         if args.save_splits:
