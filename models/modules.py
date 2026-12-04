@@ -1,14 +1,12 @@
-"""Spectral embedding, structural cue, and FG-Mamba blocks (Eqs. 1-12)."""
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 
 class SpectralEmbedding(nn.Module):
-    """Bias-free spectral projection and static/PCA-conditioned corrections."""
 
-    def __init__(self, in_channels, embed_dim=128):
+
+    def __init__(self, in_channels, embed_dim=32):
         super().__init__()
         if not 0 < embed_dim <= in_channels:
             raise ValueError("Projection orthogonality requires 0 < embed_dim <= in_channels.")
@@ -26,7 +24,7 @@ class SpectralEmbedding(nn.Module):
 
 
 class EdgeDetector(nn.Module):
-    """Fixed reflect-padded Sobel magnitude, min-max normalized per patch."""
+
 
     def __init__(self):
         super().__init__()
@@ -46,7 +44,7 @@ class EdgeDetector(nn.Module):
 
 
 def gaussian_map(patch_size, sigma):
-    """Fixed Gaussian spatial prior; zero-based center equals (P-1)/2."""
+
     if patch_size < 3 or patch_size % 2 == 0:
         raise ValueError("patch_size must be an odd integer >= 3.")
     coords = torch.arange(patch_size, dtype=torch.float32) - patch_size // 2
@@ -57,7 +55,7 @@ def gaussian_map(patch_size, sigma):
 
 
 class FocusGatingUnit(nn.Module):
-    """Depth-dependent Gaussian and center-relative boundary gates (Eqs. 4-9)."""
+
 
     def __init__(self, patch_size=25, layer_idx=0, total_layers=6):
         super().__init__()
@@ -65,7 +63,7 @@ class FocusGatingUnit(nn.Module):
             raise ValueError("Require total_layers >= 1 and 0 <= layer_idx < total_layers.")
         sigma = (patch_size / 4.0) * (1.0 - 0.5 * layer_idx / max(total_layers - 1, 1))
         self.register_buffer('gpe_map', gaussian_map(patch_size, sigma))
-        # Retain the existing weak-gating initialization; unspecified in the paper.
+        
         self.alpha = nn.Parameter(torch.tensor(-4.0))
         self.edge_suppress = nn.Parameter(torch.tensor(-4.0))
 
@@ -80,7 +78,7 @@ class FocusGatingUnit(nn.Module):
 
 
 class FG_Mamba_Block(nn.Module):
-    """Pre-normalized gating, shared four-path Mamba, and residual fusion."""
+
 
     def __init__(self, dim, patch_size=25, layer_idx=0, total_layers=6):
         super().__init__()
@@ -100,11 +98,11 @@ class FG_Mamba_Block(nn.Module):
 
         row = gated.flatten(2).permute(0, 2, 1)
         column = gated.transpose(2, 3).flatten(2).permute(0, 2, 1)
-        # Directions share one mixer within each block, not across blocks.
+        
         sequences = torch.cat([row, row.flip([1]), column, column.flip([1])], dim=0)
         out1, out2, out3, out4 = self.mixer(sequences).chunk(4, dim=0)
 
-        # Invert each scan before computing pixel-wise direction weights.
+        
         out1 = out1.permute(0, 2, 1).reshape(b, c, h, w)
         out2 = out2.flip([1]).permute(0, 2, 1).reshape(b, c, h, w)
         out3 = out3.permute(0, 2, 1).reshape(b, c, w, h).transpose(2, 3)

@@ -1,5 +1,3 @@
-"""Construct the full FG-Mamba model described in Section III."""
-
 from .fg_mamba import FG_Mamba
 
 

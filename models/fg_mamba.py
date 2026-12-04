@@ -1,5 +1,3 @@
-"""Full FG-Mamba classifier, including cross-layer center-context fusion."""
-
 import torch
 import torch.nn as nn
 from .modules import SpectralEmbedding, EdgeDetector, FG_Mamba_Block, gaussian_map
@@ -7,7 +5,7 @@ from .modules import SpectralEmbedding, EdgeDetector, FG_Mamba_Block, gaussian_m
 
 class FG_Mamba(nn.Module):
     def __init__(self, hsi_channels, num_classes, patch_size=25,
-                 embed_dim=128, depth=6):
+                 embed_dim=32, depth=8):
         super().__init__()
         if depth < 1:
             raise ValueError("depth must be >= 1.")
@@ -47,7 +45,7 @@ class FG_Mamba(nn.Module):
             x = layer(x, edge_map)
             normalized_centers.append(norm(x[:, :, center, center]))
 
-        # Both scoring and aggregation use normalized tokens (corrected Eq. 15).
+        
         centers = torch.stack(normalized_centers, dim=1)
         scores = self.center_fusion_scorer(centers).squeeze(-1)
         weights = torch.softmax(scores + self.center_fusion_weights, dim=1)

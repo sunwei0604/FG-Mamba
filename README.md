@@ -18,8 +18,8 @@ The reported experiments used:
 - CUDA 11.8
 - NVIDIA GeForce RTX 4070
 - 25 x 25 input patches
-- embedding dimension 128
-- six FG-Mamba blocks
+- embedding dimension 32
+- 8 FG-Mamba blocks
 - 300 epochs, batch size 64, AdamW with learning rate 0.0005 and weight decay 0.0001
 - 10-epoch linear warm-up followed by cosine decay
 - inverse-frequency class-weighted focal loss (gamma 2) plus projection orthogonality (0.001)

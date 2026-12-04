@@ -196,7 +196,7 @@ def apply_pca(image, n_components=1):
     return pca_result.reshape(H, W, n_components)
 
 
-def sample_train_test_dsformer(gt, samples_per_class, seed):
+def sample_train_test_dsformer(gt, samples_per_class, seed, dataset=None):
     np.random.seed(seed)
     random.seed(seed)
     class_indices = {}
@@ -207,10 +207,10 @@ def sample_train_test_dsformer(gt, samples_per_class, seed):
     test_gt = np.full_like(gt, -1)
     requested = int(samples_per_class)
     for label, idx_list in class_indices.items():
-        n_train = 15 if len(idx_list) < requested else requested
+        n_train = 15 if dataset == 'ip' and label in (0, 6, 8) else requested
         if len(idx_list) < n_train:
             raise ValueError(
-                f"DSFormer 至少需要 15 个样本，但类别 {label} 只有 {len(idx_list)} 个。"
+                f"当前划分至少需要 {n_train} 个样本，但类别 {label} 只有 {len(idx_list)} 个。"
             )
         train_sel = set(random.sample(idx_list, n_train))
         for idx in idx_list:
